@@ -47,6 +47,13 @@ public:
     // Objet JSON {id: valeur} des valeurs connues (nombre, booléen, texte ; null si pas de sonde) pour le portail.
     String json() const;
 
+    // Table des valeurs, pour l'écran local et le choix de ses pages dans le portail.
+    static size_t nombreValeurs();
+    static const Valeur& valeur(size_t i);
+    static const Valeur* trouver(const char* id);
+    // Valeur lisible sur l'écran local : unité comprise, « Marche » / « Arrêt », « pas de sonde », vide si inconnue.
+    String affichage(const Valeur& v) const;
+
 private:
     MqttManager& _mqtt;
     bool _active = false;

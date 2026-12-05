@@ -84,7 +84,7 @@
           <label class="check"><input id="displayAutoCycle" type="checkbox" disabled>Faire défiler les pages automatiquement au démarrage</label>
           <div class="field" style="margin-top:14px"><label for="displayCycle">Durée d’une page quand l’écran défile (secondes, 3 à 120)</label><input id="displayCycle" type="number" min="3" max="120" value="8" disabled></div>
           <h4 style="margin:18px 0 6px">Pages affichées</h4>
-          <p class="hint">Cochez les pages à montrer et rangez-les avec les flèches. Aucune page cochée : pages par défaut.</p>
+          <p class="hint">Cochez les pages à montrer et rangez-les avec les flèches. Sur une pompe à chaleur, chacune de ses valeurs peut avoir sa propre page, en grand. Aucune page cochée : pages par défaut.</p>
           <ol id="displayPagesList" class="screen-pages"></ol>
           <div class="panel-actions"><button class="btn primary" type="button" id="btnApplyScreen">Appliquer à l’écran (sans redémarrer)</button><button class="btn" type="button" id="btnPreviewScreen">Actualiser l’aperçu</button></div>
           <div class="message" id="screenMessage"></div>
@@ -194,7 +194,7 @@
       finally{clearTimeout(deadline);if(weatherSearchController===controller)weatherSearchController=null;}
     }
     const displayFieldIds=["displayEnabled","displayBrightness","displayTimeout","displayFlip","displayAutoCycle","displayCycle"];
-    // Pages enregistrées que ce firmware ne propose pas en ce moment (page devenue indisponible) : gardées.
+    // Pages enregistrées que ce firmware ne propose pas en ce moment (valeurs de PAC avant sa détection) : gardées.
     let displayPagesHidden=[],displayPagesShown=false;
     function renderDisplayPages(items,selected){
       const list=$("#displayPagesList");list.replaceChildren();

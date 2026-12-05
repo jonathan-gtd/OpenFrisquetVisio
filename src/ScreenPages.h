@@ -2,8 +2,9 @@
 #include <Arduino.h>
 
 // Pages de l'écran local (Heltec). La configuration garde une liste ordonnée d'identifiants séparés par des
-// virgules, parmi les pages ci-dessous. Un identifiant inconnu ou indisponible (zone non utilisée) est
-// sauté.
+// virgules : les pages ci-dessous, et sur une pompe à chaleur l'identifiant de toute valeur de PompeAChaleur
+// (« pacTemperatureTampon »…), affichée seule en grand. Un identifiant inconnu ou indisponible (zone non
+// utilisée, valeur de PAC sur une chaudière) est sauté.
 namespace ScreenPages {
 struct Page { const char* id; const char* nom; };
 constexpr Page FIXES[] = {
@@ -13,7 +14,7 @@ constexpr Page FIXES[] = {
     {"zone3", "Zone 3 : ambiante, mode et consigne"},
     {"exterieure", "Température extérieure"},
     {"ecs", "Température de l'eau chaude (ballon)"},
-    {"production", "Résumé chaudière : ECS, puissances, anomalie"},
+    {"production", "Résumé : PAC (tampon, ballon, compresseur) ou chaudière (ECS, puissances)"},
     {"reseau", "Réseau et radio : adresse, Wi-Fi, MQTT, dernière trame, version"},
 };
 constexpr size_t NB_FIXES = sizeof(FIXES) / sizeof(FIXES[0]);

@@ -120,9 +120,11 @@ Heltec ne gère pas l’écran : le firmware l’alimente et le pilote lui-même
 Chaque page porte son titre et l’heure en haut, sa valeur principale en grand
 (lisible de loin) et sa position en bas. Pages proposées : accueil (état,
 extérieure, Wi-Fi et MQTT), chaque zone (ambiance en grand, mode, consigne,
-Boost), extérieure, eau chaude, résumé chaudière, réseau et radio
-(adresse du portail, Wi-Fi, MQTT, âge de la dernière trame, version). Une zone
-non utilisée est sautée. Une valeur inconnue est affichée `--`.
+Boost), extérieure, eau chaude, résumé chaudière ou PAC, réseau et radio
+(adresse du portail, Wi-Fi, MQTT, âge de la dernière trame, version). Sur une
+pompe à chaleur, chacune de ses valeurs (tampon, puissance thermique, débit,
+compresseur…) peut aussi avoir sa page. Une zone non utilisée ou une valeur de
+PAC sur une chaudière est sautée. Une valeur inconnue est affichée `--`.
 L’indication « Radio : rien depuis 15 min » apparaît après 15 minutes sans trame
 valide ; elle concerne la réception globale, pas l’âge individuel de chaque
 mesure. L’écran n’ajoute aucune requête radio.
@@ -145,12 +147,11 @@ redémarrer » reste nécessaire pour activer ou désactiver l’écran.
 
 Côté API (session du portail) : `POST /api/screen` reçoit `displayPages` (identifiants
 séparés par des virgules : `accueil`, `zone1` à `zone3`, `exterieure`, `ecs`,
-`production`, `reseau`), `displayCycle` (3 à 120 s), `displayAutoCycle`,
-`displayBrightness`, `displayTimeout` et `displayFlip`, et les applique sans
-redémarrer. `GET /api/screen/preview?page=<id>` renvoie l'image de la page
-(`{"ok":true,"image":"…"}`, 1024 octets en hexadécimal dans l'ordre du SSD1306 :
-8 bandes de 128 colonnes, un octet = 8 pixels verticaux, bit 0 en haut).
-L’extinction met seulement l’OLED en
+`production`, `reseau` et, sur PAC, tout identifiant `pac…` du tableau de la section Pompe à chaleur),
+`displayCycle` (3 à 120 s), `displayAutoCycle`, `displayBrightness`, `displayTimeout` et
+`displayFlip`, et les applique sans redémarrer. `GET /api/screen/preview?page=<id>` renvoie
+l'image de la page (`{"ok":true,"image":"…"}`, 1024 octets en hexadécimal dans l'ordre du
+SSD1306 : 8 bandes de 128 colonnes, un octet = 8 pixels verticaux, bit 0 en haut). L’extinction met seulement l’OLED en
 veille : Wi-Fi, MQTT et radio restent actifs. Aucun bouton ne modifie la chauffe.
 
 L’image est rafraîchie au plus une fois par seconde, par transferts courts

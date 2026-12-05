@@ -185,6 +185,26 @@ void PompeAChaleur::appliquer(uint16_t adresse, const byte* donnees, uint16_t mo
     }
 }
 
+size_t PompeAChaleur::nombreValeurs() { return NB_VALEURS; }
+
+const PompeAChaleur::Valeur& PompeAChaleur::valeur(size_t i) { return VALEURS[i < NB_VALEURS ? i : 0]; }
+
+const PompeAChaleur::Valeur* PompeAChaleur::trouver(const char* id) {
+    for (size_t i = 0; id && i < NB_VALEURS; ++i)
+        if (strcmp(VALEURS[i].id, id) == 0) return &VALEURS[i];
+    return nullptr;
+}
+
+String PompeAChaleur::affichage(const Valeur& v) const {
+    const String t = texte(v);
+    if (!t.length()) return String();
+    if (t == "ON") return "Marche";
+    if (t == "OFF") return "Arrêt";
+    if (t == "None") return "pas de sonde";
+    if (!v.unite) return t;
+    return t + (strcmp(v.unite, "%") == 0 ? "" : " ") + v.unite;
+}
+
 String PompeAChaleur::json() const {
     String out = "{";
     bool premier = true;

@@ -87,7 +87,7 @@ struct LocalScreen {
     bool availableBus() const;
     void advance();
     void home();
-    // Zones selon la configuration ; un identifiant inconnu est sauté.
+    // Zones selon la configuration ; un identifiant inconnu (ou une valeur de PAC sur une chaudière) est sauté.
     bool available(const String& id) const {
         if (id == "zone1") return manager.cfg.zones[0];
         if (id == "zone2") return manager.cfg.zones[1];
