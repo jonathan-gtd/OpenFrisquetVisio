@@ -4,6 +4,15 @@
 
 ### Ajouts
 
+- Écran Heltec : pages choisies et rangées dans **Paramètres → Système → Écran
+  Heltec**, durée d'une page en défilement réglable (3 à 120 s). Chaque page a
+  son titre et l'heure en haut, sa valeur en grand et sa position en bas ; les
+  accents et « ° » s'affichent. Sur une pompe à chaleur, chacune de ses valeurs
+  peut avoir sa propre page. La liste par défaut reprend les pages d'avant.
+- Écran Heltec : bouton « Appliquer à l'écran » (`POST /api/screen`) qui applique
+  pages, défilement, luminosité, orientation et extinction sans redémarrer la
+  carte, et aperçu de chaque page cochée dans le portail
+  (`GET /api/screen/preview?page=…`, image de l'OLED).
 - Sur pompe à chaleur : commande du circulateur en %, et en diagnostic la pente
   du circuit 1, l'heure de l'autocontrôle quotidien et l'anti courts cycles de
   l'appoint, lus dans la copie des réglages (`0x7BA8`).
@@ -61,6 +70,8 @@
   zone activée (1, 2 ou 3) garde dans sa carte son départ et sa consigne de départ,
   et la carte de la zone 1 reçoit en plus la demande de chauffe et les départs mini
   et maxi lus dans la PAC, quand ils sont connus.
+- Écran OLED des Heltec V4 et V4.3 : même affichage et mêmes réglages que sur V3
+  (le firmware alimente et pilote l'écran lui-même).
 
 ### Corrections
 
