@@ -251,7 +251,7 @@ void verifierStatutChaudiereConnect() {
                     if (adresse == 0xA02E) {assert(octets == 2); reception[7] = etat; reception[8] = 6;}
                     if (adresse == 0xA0FC) reception[8] = 8;
                     if (adresse == 0x7BA8 && octets == 40) {
-                        // 0x7BA8 octet bas : circulateur à 33 % ; 0x7BA9 = 0x4CEA (pente 1,4) ; 0x7BAA : départ mini
+                        // 0x7BA8 octet bas 0x21 (non décodé, pas publié) ; 0x7BA9 = 0x4CEA (pente 1,4) ; 0x7BAA : départ mini
                         // 20 / maxi 50 °C ; 0x7BAD octet haut 7 (autocontrôle 11:00) ; 0x7BB5 octet haut 10 (anti
                         // courts cycles, min) ; 0x7BB7 = 11, 0x7BB9 = 57.
                         reception[8] = 0x21; reception[9] = 0x4C; reception[10] = 0xEA;
@@ -316,7 +316,7 @@ void verifierStatutChaudiereConnect() {
             assert(publications.at("frisquet/pac/pacMarcheCompresseurJour") == "110");
             assert(publications.at("frisquet/pac/pacProductionEcsJour") == "57");
             // Réglages lus dans la copie 0x7BA8 (décodés sur l'écran de la PAC le 03/12).
-            assert(publications.at("frisquet/pac/pacCommandeCirculateur") == "33");
+            assert(!publications.count("frisquet/pac/pacCommandeCirculateur"));
             assert(publications.at("frisquet/pac/pacPenteZ1") == "1.4");
             assert(publications.at("frisquet/pac/pacHeureAutocontrole") == "11:00");
             assert(publications.at("frisquet/pac/pacAntiCourtsCycles") == "10");

@@ -34,9 +34,6 @@ const PompeAChaleur::Valeur VALEURS[] = {
     {"pacMarcheCompresseurJour", "Marche du compresseur (jour)", 0x7BB7, D::Dizaines, 0, "min", "duration", "total_increasing", false},
     {"pacProductionEcsJour", "Production ECS (jour)", 0x7BB9, D::Entier, 0, "min", "duration", "total_increasing", false},
     {"pacTemperatureExterieureMoyenne", "Température extérieure moyenne", 0x7BA0, D::Dixiemes, 0, "°C", "temperature", "measurement", true},
-    // 0x7BA8 : octet bas = commande du circulateur en % (« Cde débit cond. actuel » du menu Info : 33 % en
-    // fonctionnement, 97 % pendant l'autocontrôle de 11:00).
-    {"pacCommandeCirculateur", "Commande du circulateur", 0x7BA8, D::OctetBas, 0, "%", nullptr, "measurement", false},
     // 0x7BA9-0x7BAA : copie des réglages du circuit 1 (0x7943-0x7944), mise à jour au retour à l'écran d'accueil.
     {"pacPenteZ1", "Pente Z1", 0x7BA9, D::Pente, 0, nullptr, nullptr, nullptr, true},
     {"pacDepartMiniZ1", "Départ mini Z1", 0x7BAA, D::OctetHaut, 0, "°C", "temperature", nullptr, true},
@@ -50,8 +47,9 @@ const PompeAChaleur::Valeur VALEURS[] = {
 };
 constexpr size_t NB_VALEURS = sizeof(VALEURS) / sizeof(VALEURS[0]);
 // Anciennes entités PAC dont la découverte est retirée : en double avec les entités communes (température ECS,
-// consigne de départ Z1) ou avec le tampon (0x7B78, publié avant sous le nom « Température départ PAC »).
-const char* const OBSOLETES[] = {"pacTemperatureBallonEcs", "pacConsigneEauZ1", "pacTemperatureDepart"};
+// consigne de départ Z1) ou avec le tampon (0x7B78, publié avant sous le nom « Température départ PAC »), ou mal
+// décodée (octet bas de 0x7BA8, pris pour la commande du circulateur en % : il vaut aussi 0x81).
+const char* const OBSOLETES[] = {"pacTemperatureBallonEcs", "pacConsigneEauZ1", "pacTemperatureDepart", "pacCommandeCirculateur"};
 constexpr uint16_t PAS_DE_SONDE = 0x04F6;
 const char* composant(const PompeAChaleur::Valeur& v) {
     return v.decodage == D::BitHaut || v.decodage == D::BitBas || v.decodage == D::ProductionEcs ? "binary_sensor" : "sensor";

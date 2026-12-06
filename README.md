@@ -543,7 +543,6 @@ bilans), sans preuve directe. Détail mot par mot : [`PAC-TEAMAO4.md`](PAC-TEAMA
 | `pacModeEcs` (mode ECS appliqué) | `0x7B73` | sûr |
 | `pacDebitCondenseur` (L/h) | `0x7B74` | sûr |
 | `pacTemperatureTampon` (« T tampon » du menu Info) | `0x7B78` | sûr |
-| `pacCommandeCirculateur` (%) | `0x7BA8` octet bas | sûr |
 | `pacPenteZ1`, `pacDepartMiniZ1`, `pacDepartMaxiZ1` | `0x7BA9`–`0x7BAA` (copie de `0x7943`–`0x7944`) | sûr |
 | `pacHeureAutocontrole`, `pacAntiCourtsCycles` | `0x7BAD`, `0x7BB5` octets hauts | sûr |
 | `pacEcsEnCours` (production ECS en cours) | `0x7B71` bit `0x04`, ou `0x7B7B` au-dessus du départ maxi | probable |
@@ -751,4 +750,4 @@ Mais bon, si ça marche, vous pouvez toujours m’offrir un café ☕ 😉
 **Année :** 2025  
 **Plateforme :** ESP32 (Heltec V3/V4/V4.3, SX1262 ; LilyGo LoRa32 V2.1, SX1276)\
 **Compatibilité :** Home Assistant, MQTT, Frisquet Chaudière série Eco Radio Visio  
-**Version :** 26.12.02.1700
+**Version :** 26.12.06.2009
