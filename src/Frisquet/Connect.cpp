@@ -209,7 +209,9 @@ bool Connect::applyInformation(const byte* data, size_t length, const uint32_t* 
     setTemperatureECS(buff.temperatureECS.toFloat());
     if (pac) {
         // PAC : le champ « corps de chauffe » (0x7AC5) est la température du tampon, publiée depuis 0x7B78.
-        // Fumées, puissances, pression et mode de fonctionnement sans signification.
+        // La pression (0x7ACE, comme sur chaudière) suit la température de l'eau : 1,3 bar vers 23 °C, 1,6 vers
+        // 48 °C. Fumées, puissances et mode de fonctionnement sans signification. 0 : PAC qui redémarre.
+        if (buff.pression.toFloat() > 0) setPression(buff.pression.toFloat());
         _chaudiere.pac().appliquer(0x79F2 + getConfig().boilerMemoryOffset(), data + prefix, buff.longueurDonnees / 2);
         return true;
     }
@@ -624,7 +626,8 @@ bool Connect::handlePassiveReadResponse(uint16_t adresseMemoire, const byte* buf
         getZone2().setTemperatureDepart(resp.temperatureDepartZ2.toFloat());
         getZone3().setTemperatureDepart(resp.temperatureDepartZ3.toFloat());
         if (pac) {
-            // Comme applyInformation : départ de la PAC par PompeAChaleur, le reste sans signification.
+            // Comme applyInformation : départ de la PAC par PompeAChaleur, pression comme sur chaudière.
+            if (resp.pression.toFloat() > 0) setPression(resp.pression.toFloat());
             _chaudiere.pac().appliquer(adresseMemoire, buff + prefixLength, resp.longueurDonnees / 2);
         } else {
             setTemperatureCDC(resp.temperatureCDC.toFloat());

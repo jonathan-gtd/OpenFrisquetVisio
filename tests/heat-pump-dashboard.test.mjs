@@ -88,8 +88,8 @@ test('sur PAC, le tableau de bord affiche les valeurs de la pompe à chaleur et 
   assert.equal(valeurZone(z1, 'Consigne départ'), '32.0 °C');
   assert.equal(valeurZone(z1, 'Demande de chauffe'), 'Oui');
   assert.equal(valeurZone(z1, 'Départ mini / maxi'), '25 °C / 45 °C');
-  // La PAC n'expose pas sa pression en radio : pas de tuile pression, même si le champ est fourni.
-  assert.equal(d.el('#pacPression'), undefined);
+  // Pression d'eau du bloc Information, comme sur chaudière.
+  assert.equal(texte('#pacPression'), '1.52 bar');
   assert.equal(texte('#pacFrequenceCompresseur'), '48 Hz');
   assert.equal(texte('#pacCourant'), '6 A');
   assert.equal(texte('#pacDebitCondenseur'), '1180 L/h');
