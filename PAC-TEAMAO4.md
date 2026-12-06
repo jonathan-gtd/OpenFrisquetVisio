@@ -219,7 +219,8 @@ circuit 1, qui ne se changent que sur l'écran de la PAC) ; les autres adresses 
 Balayages : le 02/12, une adresse sur 8 (lecture d'un mot) de `0x7000` à `0x7FFF` et de `0x9800` à `0xA3FF` ; le
 03/12, le reste de la mémoire (`0x0000`–`0x6FFF`, `0x8000`–`0x97FF`, `0xA400`–`0xFFFF`) par blocs de 28 mots
 jointifs, 2 088 lectures, toutes refusées. Le 04/12, un balayage mot par mot de `0x7000`–`0x7FFF` et
-`0x9800`–`0xA3FF` (7 168 lectures, les 75 adresses restées sans réponse relues le 05/12, toutes refusées) donne les
+`0x9800`–`0xA3FF` (7 168 lectures ; les 75 adresses restées sans réponse, relues le 05/12 : `7AD5`, `7AE5`, `7B0F`, `7BB0` et
+`7BF4`, dans les zones, sont lisibles, les autres refusées ; `7AA8`, refusé une fois le 04/12, est lisible) donne les
 seules zones lisibles de la PAC : `7531`–`7544`, `7919`–`7965`, `7AA8`–`7B17`, `7B70`–`7BFB`, `9C40`–`9C5A`,
 `A029`–`A09B` et `A0F0`–`A104`. Aucune autre zone, même d'un seul mot.
 
