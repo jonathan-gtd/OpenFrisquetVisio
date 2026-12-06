@@ -156,7 +156,7 @@ void Chaudiere::begin(std::function<void(const String&)> modeEcsCommandCb) {
     _mqttEntities.pression.stateTopic = MqttTopic(MqttManager::compose({device->baseTopic, "chaudiere", "pression"}), 0, true);
     _mqttEntities.pression.set("device_class", "pressure");
     _mqttEntities.pression.set("unit_of_measurement", "bar");
-    declarerGaz(_mqttEntities.pression);
+    _mqtt.registerEntity(*device, _mqttEntities.pression, true);
 
     appliquerProfil();
 }
@@ -171,9 +171,8 @@ void Chaudiere::nommer() {
         : R"(["Max","Eco","Eco Horaires","Eco+", "Eco+ Horaires", "Stop"])");
 }
 
-// Entités propres à la chaudière gaz (corps de chauffe, fumées, puissances, consommations, pression) : sur
-// PAC, leur découverte est retirée pour que Home Assistant les supprime. La PAC affiche sa pression d'eau mais
-// ne l'expose pas en radio (0x7BAE vaut 1,30 en permanence quand l'écran affiche 1,4 à 1,5 bar).
+// Entités propres à la chaudière gaz (corps de chauffe, fumées, puissances, consommations) : sur PAC, leur
+// découverte est retirée pour que Home Assistant les supprime. La pression d'eau est commune aux deux.
 void Chaudiere::declarerGaz(MqttEntity& entite) {
     if (_profilPac) _mqtt.removeEntityDiscovery(*_device, entite);
     else _mqtt.registerEntity(*_device, entite, true);
@@ -191,8 +190,7 @@ void Chaudiere::appliquerProfil() {
         for (MqttEntity* entite : {&_mqttEntities.tempCDC, &_mqttEntities.tempFumees,
                                    &_mqttEntities.puissanceInstantaneeECS, &_mqttEntities.puissanceInstantaneeChauffage,
                                    &_mqttEntities.consommationChauffage, &_mqttEntities.consommationECS,
-                                   &_mqttEntities.consommationAnnuelleChauffage, &_mqttEntities.consommationAnnuelleECS,
-                                   &_mqttEntities.pression})
+                                   &_mqttEntities.consommationAnnuelleChauffage, &_mqttEntities.consommationAnnuelleECS})
             declarerGaz(*entite);
     }
     // Entités propres à la PAC : seulement avec un Connect, seul à lire ses blocs.
@@ -230,7 +228,7 @@ void Chaudiere::publishMqtt() {
 
     publishModeEcs();
 
-    if (!_profilPac && !isnan(getPression())) {
+    if (!isnan(getPression())) {
         _mqtt.publishState(_mqttEntities.pression, getPression());
     }
 }
@@ -427,7 +425,7 @@ void Chaudiere::publishEtat() {
 }
 
 void Chaudiere::publishPression() {
-    if (!_profilPac && !isnan(getPression())) _mqtt.publishState(_mqttEntities.pression, getPression());
+    if (!isnan(getPression())) _mqtt.publishState(_mqttEntities.pression, getPression());
 }
 
 void Chaudiere::setPression(float pression) {

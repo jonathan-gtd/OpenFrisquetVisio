@@ -74,8 +74,9 @@
 - Sur pompe à chaleur, « Température tampon » lit la sonde que la PAC appelle
   ainsi (`0x7B78`) ; `0x7B75` est le départ vers les radiateurs, déjà publié par
   la zone 1. L'entité « Température départ PAC », qui doublait le tampon, est
-  retirée de Home Assistant. La pression n'est plus publiée sur PAC : `0x7BAE` ne
-  la contient pas, et la PAC ne l'expose pas en radio.
+  retirée de Home Assistant. La pression d'eau est publiée sur PAC comme sur
+  chaudière, depuis le même champ du bloc Information (`0x7ACE`) ; `0x7BAE` ne la
+  contient pas.
 - Sur pompe à chaleur, la production ECS est aussi reconnue quand le chauffage est
   arrêté : la PAC laisse alors le bit 3 de `0x7B70` à 0 ; la consigne de départ
   (`0x7B7B`) au-dessus du départ maxi la signale.

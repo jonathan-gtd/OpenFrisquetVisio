@@ -70,7 +70,8 @@ int main() {
     assert(m.z1.ambient == 21.5f && m.z1.setpoint == 20.5f);
 
     // PAC (0x84) : même bloc à 0x7ABA. Zones et ballon ECS gardés, extérieure ignorée (elle vient de 0x7BA7) ; le champ « CDC » (0x7AC5, départ de la PAC publié depuis 0x7B78)
-    // va à PompeAChaleur ; corps de chauffe, fumées, puissances, pression et mode de fonctionnement ignorés.
+    // va à PompeAChaleur ; pression comme sur chaudière ; corps de chauffe, fumées, puissances et mode de
+    // fonctionnement ignorés.
     Model pac;
     pac.cfg.boiler = 0x84;
     auto bloc = response(63);
@@ -82,13 +83,13 @@ int main() {
     put(bloc, 31, 235);     // tampon, départ Z1
     put(bloc, 41, 20);
     put(bloc, 43, 30);
-    put(bloc, 47, 0x1A00);  // fausse pression
+    put(bloc, 47, 0x1A00);  // pression 1,30 bar
     put(bloc, 49, 0x4001);  // demande de chauffe Z1, pas un mode chaudière
     assert(pac.connect.applyInformation(bloc.data(), bloc.size()));
     assert(pac.z1.ambient == 21.5f && pac.z1.setpoint == 20.5f && pac.z1.departure == 23.5f);
     assert(pac.boiler.outdoor == -999 && pac.boiler.ecs == 52.5f);
     assert(pac.boiler.cdc == -999 && pac.boiler.fumes == -999 && pac.boiler.powerEcs == -999
-        && pac.boiler.powerHeat == -999 && pac.boiler.pressure == -999 && pac.boiler.state == 0xffff);
+        && pac.boiler.powerHeat == -999 && std::fabs(pac.boiler.pressure - 1.3f) < 1e-4f && pac.boiler.state == 0xffff);
     assert(pac.boiler.pacModel.blocs == 1 && pac.boiler.pacModel.adresse == 0x7ABA
         && pac.boiler.pacModel.mots == 28 && pac.boiler.pacModel.donnees == bloc.data() + 7);
     assert(m.boiler.pacModel.blocs == 0);

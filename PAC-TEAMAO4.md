@@ -28,10 +28,10 @@ sonde posée sur le départ chauffage. 523 mots lus, 139 ont bougé au moins une
 |---|---|
 | ✅ sûr | 27 |
 | ✅ sûr en partie (un octet ou des bits), le reste probable ou non décodé | 6 |
-| 🟢 probable | 67 |
-| ⬜ non décodé | 30 |
+| 🟢 probable | 69 |
+| ⬜ non décodé | 28 |
 
-**Encore inconnus parmi les mots qui bougent** : `7AB2`/`7ACE`, octet bas de `7AB3`, bit 3 de `7B70`, octet bas de
+**Encore inconnus parmi les mots qui bougent** : octet bas de `7AB3`, bit 3 de `7B70`, octet bas de
 `7B80`, `7B81`, `7B82` octet haut, `7B83` octet bas, `7B8B`, `7B96`, `7BA8`, `7BB3`. Relevés à 60 s du Connect
 actif depuis le 03/12 au soir.
 **Pas encore localisés** : influence d'ambiance (absente en « extérieure seule »),
@@ -80,8 +80,8 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7AAA` | départ radiateurs (= `7B75`) | t10 | `00EA` | 🟢 probable | |
 | `7AAB`–`7AAC` | sondes absentes | t10 | `04F6` | 🟢 probable | |
 | `7AAD` | = `7B7E` | t10 | `00AF` | 🟢 probable | |
-| `7AB2` | octet haut `1A` à l'arrêt, `1C` au démarrage, `1E` en chauffage, `20` pendant la chauffe du ballon (03-04/12, relu toutes les 10 min) ; octet bas `00` | h | `1A00` | ⬜ non décodé | |
-| `7AB3` | **demande de chauffe Z1** = bit 6 (`0x4000`) ; octet bas : `01` hors ECS, `1F` pendant la chauffe du ballon (03/12 22:14-22:45), `1D` ensuite jusqu'à la fin du boost Max (00:14) : bits `0x1C` = mode ECS Max demandé ?, bit `0x02` = ballon en chauffe ? | bits | `4001` | 🟢 probable | `pacDemandeChauffeZ1` (Connect actif) |
+| `7AB2` | **pression d'eau du circuit**, codée comme sur chaudière (bar × 5120, par pas de 0,1 bar) : elle suit la température de l'eau, 1,2 bar vers 20 °C, 1,3 vers 23, 1,4 vers 35, 1,5 vers 42, 1,6 vers 48 °C (3 069 relevés du 03 au 06/12) ; l'écran de la PAC affichait 1,3 bar à l'arrêt le 30/11 et 1,4 à 1,5 bar en chauffe le 03/12. Piste donnée par le tableur des mainteneurs | /5120 | `1A00` = 1,30 bar | 🟢 probable | pression (par `7ACE`) |
+| `7AB3` | **demande de chauffe Z1** = bit 6 (`0x4000`) ; octet bas : `01` hors ECS, `1F` pendant la chauffe du ballon (03/12 22:14-22:45), `1D` ensuite jusqu'à la fin du boost Max (00:14) : bits `0x1C` = mode ECS Max demandé ?, bit `0x02` = ballon en chauffe ? (sur chaudière, le même champ passe de `05` à `07` en chauffe ECS, d'après le tableur des mainteneurs) | bits | `4001` | 🟢 probable | `pacDemandeChauffeZ1` (Connect actif) |
 | `7ABA` | ambiante Z1 reçue du satellite | t10 | `00BF` = 19,1 | ✅ sûr | zone 1 |
 | `7ABB`–`7ABC` | ambiantes Z2, Z3 (pas de zone) | t10 | `04F6` | 🟢 probable | |
 | `7ABD` | **consigne d'eau Z1** (loi d'eau) | t10 | `00E1` = 22,5 | 🟢 probable | consigne de départ Z1 (Connect actif) |
@@ -94,14 +94,14 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7AC7`–`7AC8` | départs Z2, Z3 | t10 | `04F6` | 🟢 probable | |
 | `7AC9` | sonde côté frigorigène ? (= `7B7E`) | t10 | `00AF` | 🟢 probable | |
 | `7ACA`–`7ACD` | fumées, puissances (sans objet sur PAC) | | `0000` | 🟢 probable | non publiés sur PAC |
-| `7ACE` | = `7AB2` (champ « pression » de la chaudière : faux sur PAC) | | `1A00` | ⬜ non décodé | non publié |
+| `7ACE` | = `7AB2` : **pression d'eau** (champ « pression » de la chaudière, même codage) | /5120 | `1A00` = 1,30 bar | 🟢 probable | pression (entité commune) |
 | `7ACF` | = `7AB3` (champ « mode de fonctionnement ») | | `4001` | 🟢 probable | non publié |
 | `7ADE`–`7ADF` | horloge de la PAC | horloge | `D33E 6B0E` | ✅ sûr | |
 | `7AE0` | mode ECS (copie de `A0FC`) ; bit `0x02` de l'octet bas = **inertie B** du circuit (réglage SAV) | b | `0081` = Stop | ✅ sûr (inertie, mode ECS) | |
 | `7AE1`–`7AE6` | copie des réglages des circuits 1, 3, 4 ; recopiée au passage du satellite (x0:11), pas tout de suite | | `4CEA 1432 4B0F 143C …` | ✅ sûr (circuit 1) · 🟢 probable (circuits 3, 4) | |
 | `7AE7` | octet haut **heure de l'autocontrôle − 4** (`07` = 11:00, `09` = 13:00, `0B` = 15:00 ; copie `7BAD`) ; octet bas 3 ? | h / b | `0703` | ✅ sûr (haut) · ⬜ non décodé (bas) | |
 | `7AE9`–`7AEA` | copies de `7955` et `7954` | | `0A14 FFCE` | ✅ sûr (`7AE9` haut) · 🟢 probable (reste) | |
-| `7AF8`–`7AFB` | copie de `7BE0`–`7BE3` | | `0308 2700 027E 2101` | 🟢 probable | |
+| `7AF8`–`7AFB` | copie de `7BE0`–`7BE3` (versions des appareils associés) | | `0308 2700 027E 2101` | 🟢 probable | |
 | `7AFC`–`7B17` | vide | | `FFFF` | ⬜ non décodé | |
 
 ## 0x7B70 – 0x7B8B : état (lu par la box toutes les 3 min)
@@ -162,7 +162,7 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7BA9`–`7BAA` | copie des réglages du circuit 1 (`7943`–`7944`), mise à jour au retour à l'écran d'accueil | | `4CEA 1432` | ✅ sûr | pente, départs mini / maxi |
 | `7BAB`–`7BAC` | copie d'un circuit par défaut | | `4B0F 143C` | 🟢 probable | |
 | `7BAD` | octet haut **heure de l'autocontrôle − 4** (copie de `7AE7`) | h | `0700` | ✅ sûr (haut) | `pacHeureAutocontrole` |
-| `7BAE` | 130 en permanence : **pas la pression** (la PAC affiche 1,4 à 1,5 bar le 03/12) | entier | `0082` | ⬜ non décodé | |
+| `7BAE` | 130 en permanence : **pas la pression** (la PAC affiche 1,4 à 1,5 bar le 03/12 ; la pression est en `7AB2` / `7ACE`) | entier | `0082` | ⬜ non décodé | |
 | `7BAF`–`7BB2` | ? | | `50C0 0380 25DA 1C00` | ⬜ non décodé | |
 | `7BB3` | ne bouge que pendant la chauffe du ballon : octet bas +80 (`0x50`) toutes les 10 min (03/12 : `61D0` → `6038` → `6088` → `60D8` → `6128` → `6140`), constant ensuite ; compteur de l'ECS ? | | `6140` | 🟢 probable | |
 | `7BB4` | −5,0 °C (= `7954`) | t10 | `FFCE` | 🟢 probable | |
@@ -180,7 +180,7 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7BCC`, `7BCD`, `7BD0` | constants sur deux jours (compteurs de longue durée ?) | entier | 4177, 3391, 2457 | 🟢 probable | |
 | `7BD2` | ? | | `00E6` | ⬜ non décodé | |
 | `7BD3`–`7BDF` | ? (souvent `0000` / `4000`) | | | ⬜ non décodé | |
-| `7BE0`–`7BE3` | table des appareils (`08` satellite, `7E` Connect) | octets | `0308 2700 027E 2101` | 🟢 probable | |
+| `7BE0`–`7BE3` | **versions des appareils associés**, deux mots par appareil : (version corrective, identifiant) puis (version majeure, mineure), disposition relevée sur chaudière par les mainteneurs (`7AF8`–`7AFD` : satellite, sonde extérieure, Connect) ; ici satellite `08` en 27.00.03 et box Connect `7E` en 21.01.02 (01/12), `FF7E FFFF` depuis que le module tient le rôle du Connect (pas de version) | octets | `0308 2700 027E 2101` | 🟢 probable | |
 | `7BF0`–`7BF4` | ? | | `3404 FF01 6502 0000 0116` | ⬜ non décodé | |
 | `7BF5` | compteur (`36` → `37` lors de la calibration du 01/12 11:01 ?) | entier | `0037` | 🟢 probable | |
 
@@ -225,8 +225,7 @@ jointifs, 2 088 lectures, toutes refusées. Le 04/12, un balayage mot par mot de
 seules zones lisibles de la PAC : `7531`–`7544`, `7919`–`7965`, `7AA8`–`7B17`, `7B70`–`7BFB`, `9C40`–`9C5A`,
 `A029`–`A09B` et `A0F0`–`A104`. Aucune autre zone, même d'un seul mot.
 
-Non trouvés dans la mémoire lisible : pression du circuit (affichée par la PAC, `7BAE` vaut toujours 130),
-historique des anomalies et des pressions, consommations mensuelles, réglages ECS Boost, antilégionelle, eco
+Non trouvés dans la mémoire lisible : historique des anomalies et des pressions, consommations mensuelles, réglages ECS Boost, antilégionelle, eco
 circulateur et dégivrage préférentiel. Dégivrage et appoint électrique en cours : pas encore observés (pas de
 nuit assez froide, batterie extérieure restée au-dessus de 0 °C).
 

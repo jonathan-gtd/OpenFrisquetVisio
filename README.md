@@ -524,7 +524,7 @@ modules et ajuste également le décalage mémoire `0xC8` du Connect pour `0x84`
 régulation « température extérieure seule », une zone). La PAC n'a pas de consommations en
 `0x7AE0` ni en `0xA063` : ces lectures sont sautées. Le mode ECS est codé `B9` (Max), `99`
 (Eco), `91` (Eco+), `81` (Stop) en `0xA0FC`. Sur PAC, les entités propres au gaz
-(températures CDC et fumées, puissances instantanées, pression, consommations) ne sont pas
+(températures CDC et fumées, puissances instantanées, consommations) ne sont pas
 déclarées et leur découverte est retirée de Home Assistant ; l'état et l'anomalie
 s'appellent « État PAC » et « Anomalie PAC », le mode ECS propose Max, Eco, Eco+ et Stop.
 En Connect actif, l'identifiant `0x84` est confirmé par la mémoire : une PAC répond toujours à la
@@ -555,16 +555,17 @@ bilans), sans preuve directe. Détail mot par mot : [`PAC-TEAMAO4.md`](PAC-TEAMA
 | `pacDemandeChauffeZ1` | `0x7AB3` bit 6 de l'octet haut | probable |
 
 Le ballon ECS, la température extérieure, le départ, l'ambiante et la consigne de la zone 1
-alimentent les entités communes. En Connect passif, les valeurs viennent des lectures de la
+alimentent les entités communes, comme la pression d'eau (`0x7ACE`, même codage que sur
+chaudière, probable). En Connect passif, les valeurs viennent des lectures de la
 box (`0x7B70` toutes les 3 min, `0x7B8C`, `0x7BA8`, `0x7BC4`) ; en Connect actif, le module lit
 `0x7B70` et `0x7AA8` à l'intervalle réglé dans les paramètres (150 s par défaut, de 60 à
 600 s, hors des créneaux des satellites), `0x7B8C` et `0x7BA8` toutes les 10 min ; sans
 Connect, elles ne sont pas déclarées.
 
 La PAC refuse (`83 02`) toute lecture qui déborde d'une zone lisible. Ne sont pas lisibles en
-radio sur la TEAMAO 4 : la pression du circuit (l'écran l'affiche, `0x7BAE` vaut toujours
-130), l'historique des anomalies et des pressions, les consommations mensuelles, et les
-réglages SAV eco circulateur, dégivrage préférentiel, antilégionelle et ECS Boost.
+radio sur la TEAMAO 4 : l'historique des anomalies et des pressions, les consommations
+mensuelles, et les réglages SAV eco circulateur, dégivrage préférentiel, antilégionelle et
+ECS Boost.
 
 #### 🔹 Connect virtuel actif
 1. Sur la chaudière : **lancer l’association Connect**  
@@ -750,4 +751,4 @@ Mais bon, si ça marche, vous pouvez toujours m’offrir un café ☕ 😉
 **Année :** 2025  
 **Plateforme :** ESP32 (Heltec V3/V4/V4.3, SX1262 ; LilyGo LoRa32 V2.1, SX1276)\
 **Compatibilité :** Home Assistant, MQTT, Frisquet Chaudière série Eco Radio Visio  
-**Version :** 26.12.06.2009
+**Version :** 26.12.06.2104

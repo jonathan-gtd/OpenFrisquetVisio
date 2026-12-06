@@ -262,8 +262,10 @@ void verifierStatutChaudiereConnect() {
                     if (adresse == 0x7B8C && octets == 56) {reception[7 + 2 * 0x1B] = 0x00; reception[8 + 2 * 0x1B] = 0x59;}
                     if (adresse == 0x7ABA && octets == 56) {
                         // Bloc Information de la PAC : consignes de départ Z1-Z3 (0x7ABD-0x7ABF) 22,5 / 27,0 / 24,5,
-                        // départs Z1-Z3 (0x7AC6-0x7AC8) 24,0 / 26,0 / 25,0 °C, propres à chaque zone.
+                        // départs Z1-Z3 (0x7AC6-0x7AC8) 24,0 / 26,0 / 25,0 °C, propres à chaque zone ; pression
+                        // (0x7ACE) 0x1C00 = 1,40 bar.
                         const uint16_t zones[6] = {0x00E1, 0x010E, 0x00F5, 0x00F0, 0x0104, 0x00FA};
+                        reception[7 + 2 * 0x14] = 0x1C;
                         for (unsigned k = 0; k < 6; ++k) {
                             const unsigned i = k < 3 ? 3 + k : 12 + k - 3;
                             reception[7 + 2 * i] = zones[k] >> 8; reception[8 + 2 * i] = zones[k] & 0xFF;
@@ -364,10 +366,11 @@ void verifierStatutChaudiereConnect() {
                 assert(publications.at("frisquet/pac/pacEcsEnCours") == "OFF");
                 assert(publications.at("frisquet/pac/pacCompresseur") == "ON");
             }
-            // Bloc Information (0x7ABA) : tampon de la PAC (champ « corps de chauffe »), sans grandeurs gaz ni
-            // pression ; l'ancienne entité « Température départ PAC » (0x7B78, = tampon) n'est plus publiée.
+            // Bloc Information (0x7ABA) : tampon de la PAC (champ « corps de chauffe »), sans grandeurs gaz ;
+            // pression comme sur chaudière ; l'ancienne entité « Température départ PAC » (0x7B78, = tampon)
+            // n'est plus publiée.
             assert(!publications.count("frisquet/pac/pacTemperatureDepart"));
-            assert(!publications.count("frisquet/chaudiere/pression"));
+            assert(publications.at("frisquet/chaudiere/pression") == "1.40");
             for (const auto& p : publications) {
                 assert(p.first.find("frisquet/chaudiere/temperatureCDC") != 0);
                 assert(p.first.find("frisquet/chaudiere/temperatureFumees") != 0);
@@ -398,7 +401,7 @@ void verifierStatutChaudiereConnect() {
 
 const char* const ENTITES_GAZ[] = {"temperatureCDC", "temperatureFumees", "puissanceInstantaneeECS",
     "puissanceInstantaneeChauffage", "consommationChauffage", "consommationECS", "consommationAnnuelleChauffage",
-    "consommationAnnuelleECS", "pression"};
+    "consommationAnnuelleECS"};
 
 String configuration(const char* composant, const char* id) {
     return String("homeassistant/") + composant + "/openFrisquetVisio/" + id + "/config";
@@ -408,6 +411,8 @@ String configuration(const char* composant, const char* id) {
 void verifierEntitesMachine(bool pac) {
     for (const char* id : ENTITES_GAZ)
         assert(publications.at(configuration("sensor", id)).empty() == pac);
+    // La pression d'eau est commune à la chaudière et à la PAC.
+    assert(!publications.at(configuration("sensor", "pression")).empty());
     // Entités de la PAC : jamais déclarées sur chaudière, retirées si l'identifiant redevient 0x80.
     const auto tampon = publications.find(configuration("sensor", "pacTemperatureTampon"));
     assert(pac ? !tampon->second.empty() : tampon == publications.end() || tampon->second.empty());
@@ -443,7 +448,8 @@ void verifierProfilPac() {
         assert(!banc.chaudiere.setModeECS(String("Eco Horaires")) && !banc.chaudiere.setModeECS(String("Eco+ Horaires")));
         assert(banc.chaudiere.setModeECS(String("Eco+")) && banc.chaudiere.getModeECS() == Chaudiere::ECOPLUS);
 
-        // Informations 2 passives (0x7AC4) : ballon ECS et départs gardés, départ de la PAC à part, le reste ignoré.
+        // Informations 2 passives (0x7AC4) : ballon ECS, départs et pression gardés, départ de la PAC à part, le
+        // reste ignoré.
         Trame requete = {0x84, 0x7E, 0xAC, 0x51, 1, 3, 0x7A, 0xC4, 0, 0x1C};
         reception.assign(7 + 56, 0);
         const Trame entete = {0x7E, 0x84, 0xAC, 0x51, 0x81, 3, 56};
@@ -454,12 +460,12 @@ void verifierProfilPac() {
         assert(banc.connect.onReceive(requete.data(), requete.size()));
         assert(banc.chaudiere.getTemperatureECS() == 52.5f && banc.z1.getTemperatureDepart() == 23.5f);
         assert(isnan(banc.chaudiere.getTemperatureCDC()) && isnan(banc.chaudiere.getTemperatureFumees()));
-        assert(isnan(banc.chaudiere.getPuissanceInstantaneeECS()) && isnan(banc.chaudiere.getPression()));
+        assert(isnan(banc.chaudiere.getPuissanceInstantaneeECS()) && std::fabs(banc.chaudiere.getPression() - 1.3f) < 1e-4f);
         assert(banc.chaudiere.getModeFonctionnementRaw() == 0xFFFF);
         // Le départ de la PAC est publié depuis 0x7B78 (lu toutes les 3 min), pas depuis ce bloc.
         assert(!publications.count("frisquet/pac/pacTemperatureDepart"));
         assert(publications.at("frisquet/chaudiere/temperatureECS") == "52.50");
-        assert(!publications.count("frisquet/chaudiere/pression"));
+        assert(!publications.count("frisquet/chaudiere/pression") || publications.at("frisquet/chaudiere/pression") == "1.30");
         for (const char* id : ENTITES_GAZ) assert(!publications.count(String("frisquet/chaudiere/") + id));
 
         // Réponse passive dont la taille ne correspond pas à la demande (réponse mal associée) : ignorée.
