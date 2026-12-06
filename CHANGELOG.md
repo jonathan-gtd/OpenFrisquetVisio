@@ -13,9 +13,9 @@
   pages, défilement, luminosité, orientation et extinction sans redémarrer la
   carte, et aperçu de chaque page cochée dans le portail
   (`GET /api/screen/preview?page=…`, image de l'OLED).
-- Sur pompe à chaleur : commande du circulateur en %, et en diagnostic la pente
-  du circuit 1, l'heure de l'autocontrôle quotidien et l'anti courts cycles de
-  l'appoint, lus dans la copie des réglages (`0x7BA8`).
+- Sur pompe à chaleur, en diagnostic : la pente du circuit 1, l'heure de
+  l'autocontrôle quotidien et l'anti courts cycles de l'appoint, lus dans la copie
+  des réglages (`0x7BA8`).
 - Pompe à chaleur Frisquet (identifiant radio `0x84`, relevé sur une TEAMAO 4
   SWELL) : état du compresseur et du circulateur, températures et consignes du
   tampon et du ballon ECS, débit, fréquence, courant, demande de chauffe de la

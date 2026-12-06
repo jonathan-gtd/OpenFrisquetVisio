@@ -27,12 +27,12 @@ sonde posée sur le départ chauffage. 523 mots lus, 139 ont bougé au moins une
 | Statut | Lignes du tableau |
 |---|---|
 | ✅ sûr | 27 |
-| ✅ sûr en partie (un octet ou des bits), le reste probable ou non décodé | 7 |
+| ✅ sûr en partie (un octet ou des bits), le reste probable ou non décodé | 6 |
 | 🟢 probable | 67 |
-| ⬜ non décodé | 28 |
+| ⬜ non décodé | 29 |
 
 **Encore inconnus parmi les mots qui bougent** : `7AB2`/`7ACE`, octet bas de `7AB3`, bit 3 de `7B70`, octet bas de
-`7B80`, `7B81`, `7B82` octet haut, `7B83` octet bas, `7B8B`, `7BA8` octet haut, `7BB3`. Relevés à 60 s du Connect
+`7B80`, `7B81`, `7B82` octet haut, `7B83` octet bas, `7B8B`, `7BA8`, `7BB3`. Relevés à 60 s du Connect
 actif depuis le 03/12 au soir.
 **Pas encore localisés** : influence d'ambiance (absente en « extérieure seule »),
 dégivrage en cours, appoint en cours, propreté du filtre, température de consigne ECS.
@@ -157,7 +157,7 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 
 | Adresse | Contenu | Codage | Exemple | Statut | Publié |
 |---|---|---|---|---|---|
-| `7BA8` | octet bas **commande du circulateur en %** (« Cde débit cond. actuel » : 33 % affiché = `21` ; 97 % pendant l'autocontrôle de 11:00) ; octet haut 4 ? | h / b | `0421` | ✅ sûr (bas) · ⬜ non décodé (haut) | `pacCommandeCirculateur` |
+| `7BA8` | octet bas : `21`, `41`, `61` ou `81` (bit 0 et un champ de 3 bits en `0xE0`), qui ne change qu'une à deux fois par jour (autocontrôle de 11:00, chauffe du ballon) ; `21` coïncidait avec « Cde débit cond. actuel 33 % » sur l'écran de la PAC le 03/12, mais `81` (129, depuis le 05/12) exclut un pourcentage ; octet haut 4 ? | h / b | `0441` | ⬜ non décodé | non publié |
 | `7BA9`–`7BAA` | copie des réglages du circuit 1 (`7943`–`7944`), mise à jour au retour à l'écran d'accueil | | `4CEA 1432` | ✅ sûr | pente, départs mini / maxi |
 | `7BAB`–`7BAC` | copie d'un circuit par défaut | | `4B0F 143C` | 🟢 probable | |
 | `7BAD` | octet haut **heure de l'autocontrôle − 4** (copie de `7AE7`) | h | `0700` | ✅ sûr (haut) | `pacHeureAutocontrole` |
@@ -219,7 +219,8 @@ circuit 1, qui ne se changent que sur l'écran de la PAC) ; les autres adresses 
 Balayages : le 02/12, une adresse sur 8 (lecture d'un mot) de `0x7000` à `0x7FFF` et de `0x9800` à `0xA3FF` ; le
 03/12, le reste de la mémoire (`0x0000`–`0x6FFF`, `0x8000`–`0x97FF`, `0xA400`–`0xFFFF`) par blocs de 28 mots
 jointifs, 2 088 lectures, toutes refusées. Le 04/12, un balayage mot par mot de `0x7000`–`0x7FFF` et
-`0x9800`–`0xA3FF` (7 168 lectures, les 75 adresses restées sans réponse relues le 05/12, toutes refusées) donne les
+`0x9800`–`0xA3FF` (7 168 lectures ; les 75 adresses restées sans réponse, relues le 05/12 : `7AD5`, `7AE5`, `7B0F`, `7BB0` et
+`7BF4`, dans les zones, sont lisibles, les autres refusées ; `7AA8`, refusé une fois le 04/12, est lisible) donne les
 seules zones lisibles de la PAC : `7531`–`7544`, `7919`–`7965`, `7AA8`–`7B17`, `7B70`–`7BFB`, `9C40`–`9C5A`,
 `A029`–`A09B` et `A0F0`–`A104`. Aucune autre zone, même d'un seul mot.
 
@@ -230,8 +231,9 @@ nuit assez froide, batterie extérieure restée au-dessus de 0 °C).
 
 ## Réglages SAV (menu Réglages, essais du 03/12)
 
-Changés un par un puis remis ; la PAC recopie ses réglages dans `7AE0`–`7AFB` et `7BA8`–`7BBB` quand on revient
-à son écran d'accueil (ou au passage suivant du satellite). Tout est revenu à l'identique.
+Changés un par un puis remis, sauf l'anti courts cycles, passé à 20 min le 05/12 ; la PAC recopie ses réglages
+dans `7AE0`–`7AFB` et `7BA8`–`7BBB` quand on revient à son écran d'accueil (ou au passage suivant du satellite).
+Le reste est revenu à l'identique.
 
 | Réglage (valeur d'origine) | Où | Statut |
 |---|---|---|
@@ -241,8 +243,8 @@ Changés un par un puis remis ; la PAC recopie ses réglages dans `7AE0`–`7AFB
 | Régulation chauffage › circuit principal › Marche Chauffage (3) | `7943` octet haut bit `0x20` (copies `7AE1`, `7BA9`) à 4 ; codage des autres valeurs inconnu | 🟢 probable |
 | Eco circulateur (Actif), dégivrage préférentiel (tampon interne), antilégionelle (7 jours), ECS Boost (22:00) | aucune trace dans la mémoire lisible en radio | non trouvé |
 
-L'autocontrôle de 11:00 est la « calibration » vue le 01/12 à 11:01 (circulateur à 97 %) ; l'ECS Boost de 22:00 lance
-la chauffe du ballon de 22:05. Valeurs usine : jamais.
+L'autocontrôle de 11:00 est la « calibration » vue le 01/12 à 11:01 (débit de 1716 L/h circulateur « arrêté ») ;
+l'ECS Boost de 22:00 lance la chauffe du ballon de 22:05. Valeurs usine : jamais.
 
 ## Comportements observés
 
