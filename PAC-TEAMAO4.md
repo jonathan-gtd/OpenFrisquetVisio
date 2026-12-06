@@ -29,10 +29,10 @@ sonde posée sur le départ chauffage. 523 mots lus, 139 ont bougé au moins une
 | ✅ sûr | 27 |
 | ✅ sûr en partie (un octet ou des bits), le reste probable ou non décodé | 6 |
 | 🟢 probable | 67 |
-| ⬜ non décodé | 29 |
+| ⬜ non décodé | 30 |
 
 **Encore inconnus parmi les mots qui bougent** : `7AB2`/`7ACE`, octet bas de `7AB3`, bit 3 de `7B70`, octet bas de
-`7B80`, `7B81`, `7B82` octet haut, `7B83` octet bas, `7B8B`, `7BA8`, `7BB3`. Relevés à 60 s du Connect
+`7B80`, `7B81`, `7B82` octet haut, `7B83` octet bas, `7B8B`, `7B96`, `7BA8`, `7BB3`. Relevés à 60 s du Connect
 actif depuis le 03/12 au soir.
 **Pas encore localisés** : influence d'ambiance (absente en « extérieure seule »),
 dégivrage en cours, appoint en cours, propreté du filtre, température de consigne ECS.
@@ -141,7 +141,8 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7B8F` | **chaleur produite ECS du jour** | entier | `0003` | 🟢 probable | `pacChaleurEcsJour` |
 | `7B90` | **électricité chauffage du jour estimée par la PAC** (kWh, tronqué) : 1 pour 2,1 kWh mesurés à la prise pendant les marches le 01/12 (compresseur seul ?) ; ne pas en tirer de COP | entier | `0001` | 🟢 probable | `pacElectriciteChauffageJour` |
 | `7B91` | **électricité ECS du jour** | entier | `0003` | 🟢 probable | `pacElectriciteEcsJour` |
-| `7B92`–`7B96` | compteurs du jour inutilisés (refroidissement, appoint ?) | | `0000` | 🟢 probable | |
+| `7B92`–`7B95` | compteurs du jour inutilisés (refroidissement, appoint ?) | | `0000` | 🟢 probable | |
+| `7B96` | compteur du jour, remis à 0 à minuit, qui monte pendant les longues marches du compresseur : 7 le 04/12 (nuit froide, à peu près un par heure de marche de 02:55 à 08:55), 1 le 05/12, 3 le 06/12 (08:05, 11:55, 15:55) ; sens inconnu (dégivrages ? pas de signature nette côté eau) | entier | `0003` | ⬜ non décodé | |
 | `7B97` | compteur du jour, = `7B91` le 30/11 (appoint ECS ?) | entier | `0003` | 🟢 probable | |
 | `7B98`–`7B9E` | ? | | `0000`, `4000` | ⬜ non décodé | |
 | `7B9F` | 19,8 °C (consigne par défaut) | t10 | `00C6` | 🟢 probable | |
