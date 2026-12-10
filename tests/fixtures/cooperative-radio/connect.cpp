@@ -82,7 +82,7 @@ Radio::Packet reply(const R &r) {
     memcpy(result.data.data(), &answer, sizeof(answer));
     result.data[6] = bytes;
     if (address(r) == 0x7541) {
-        result.data[7] = 0x19;
+        result.data[7] = p[0] == 0x84 ? 0x36 : 0x19;
         result.data[8] = 0x02;
         result.data[9] = 0;
         result.data[10] = 0x11;
@@ -197,6 +197,49 @@ int main() {
         assert(model.boiler.statusKnown && model.boiler.boilerStatus == 0x29);
     }
 
+    // PAC 30.00.0015 et version inconnue : blocs communs, sans lecture des blocs 36.xx.
+    for (bool versionConnue : {true, false}) {
+        FrisquetManager pac;
+        pac._cfg.boiler = 0x84;
+        seconds = 0;
+        const std::vector<uint16_t> attendus = {0x7541, 0x7aba, 0xa02e, 0xa0fc, 0x7aa8};
+        std::vector<uint16_t> adresses;
+        for (uint32_t t = 0; t < 3000 && (adresses.size() < attendus.size() || pac._radio.busy()); t += 10) {
+            tick(pac, t);
+            if (pac._radio.sent.size() == adresses.size()) continue;
+            const uint16_t a = address(pac._radio);
+            adresses.push_back(a);
+            auto p = reply(pac._radio);
+            if (a == 0x7541) {
+                p.data[7] = versionConnue ? 0x30 : 0xFA;
+                p.data[8] = 0;
+                p.data[10] = 0x15;
+            }
+            if (a == 0xa0fc) {
+                assert(!pac._connect.canSendModeECS());
+                pac._connect.handleModeEcsCommand("eco");
+                assert(pac.boiler.writes == 0 && !pac._connect._modeEcsCommandPending);
+                p.data[8] = 0xa8;
+            }
+            pac._radio.packets.push_back(p);
+        }
+        assert(adresses == attendus && pac._connect._readKind == Kind::None);
+        assert(pac.boiler.mode == (versionConnue ? Chaudiere::MODE_ECS::STOP : Chaudiere::MODE_ECS::INCONNU));
+        pac._connect.handleModeEcsCommand("eco");
+        assert(pac.boiler.writes == (versionConnue ? 1U : 0U) && !pac._connect._modeEcsCommandPending);
+        if (versionConnue) {
+            assert(pac._connect.encodeModeECSForSend() == 0x88);
+            assert(pac._connect.canSendModeECS());
+        }
+        seconds = 300;
+        tick(pac, 160000); tick(pac, 160030);
+        assert(pac._radio.sent.size() == attendus.size() + 1 && address(pac._radio) == 0x7aa8);
+        answer(pac, 160040);
+        seconds = 420;
+        tick(pac, 161000); tick(pac, 161030);
+        assert(pac._radio.sent.size() == attendus.size() + 2 && address(pac._radio) == 0xa0fc);
+    }
+
     // La collecte périodique lit également A02E. Une réponse courte ne remplace
     // pas le statut et la deuxième tentative permet de récupérer l'anomalie.
     for (byte boiler : {0x80, 0x84}) {
@@ -229,6 +272,8 @@ int main() {
     for (uint32_t origine : {0U, UINT32_MAX - 1000U}) {
         FrisquetManager pac;
         pac._cfg.boiler = 0x84;
+        pac._connect._boilerFirmware.known = true;
+        pac._connect._boilerFirmware.major = 36;
         pac._connect._initialReadPending = false;
         pac._connect._lastLecturePac = origine;
         seconds = 200;
@@ -251,41 +296,37 @@ int main() {
         assert(pac._radio.sent.size() == 3 && address(pac._radio) == 0x7b70);
     }
     {
-        // 0x84 qui refuse (0x83) la lecture de 0x7B70 : pas une PAC. Trois refus de suite (deux ne suffisent pas)
-        // font passer au profil chaudière, enregistré, et arrêtent les lectures PAC.
+        // Les refus de mémoire ne changent pas le profil identifié par 0x84.
         FrisquetManager pac;
         pac._cfg.boiler = 0x84;
+        pac._connect._boilerFirmware.known = true;
+        pac._connect._boilerFirmware.major = 36;
         pac._connect._initialReadPending = false;
         seconds = 200;
         size_t vus = 0;
-        std::vector<uint16_t> lues;
-        auto avancer = [&](uint32_t debut, uint32_t fin) {
-            for (uint32_t t = debut; t < fin; t += 10) {
-                if (pac._radio.sent.size() > vus) {
-                    vus = pac._radio.sent.size();
-                    lues.push_back(address(pac._radio));
-                    auto p = reply(pac._radio);
-                    if (address(pac._radio) == 0x7b70) { p.data.resize(7); p.data[5] = 0x83; p.data[6] = 0x02; }
-                    pac._radio.packets.push_back(p);
+        unsigned refus = 0;
+        for (uint32_t t = 150000; t < 1200000; t += 10) {
+            if (pac._radio.sent.size() > vus) {
+                vus = pac._radio.sent.size();
+                const uint16_t a = address(pac._radio);
+                assert(a != 0x7ae0 && a != 0xa063 && a != 0xa07b);
+                auto p = reply(pac._radio);
+                if (a == 0x7b70) {
+                    ++refus; p.data.resize(7); p.data[5] = 0x83; p.data[6] = 0x02;
                 }
-                tick(pac, t);
+                pac._radio.packets.push_back(p);
             }
-        };
-        avancer(150000, 300000 + 20000);
-        assert(pac._connect._refusPac == 2 && !pac._cfg.refusee && pac._cfg.heatPump());
-        assert(std::count(lues.begin(), lues.end(), 0x7aa8) == 2);
-        avancer(300000 + 20000, 450000 + 20000);
-        assert(pac._cfg.refusee && !pac._cfg.heatPump() && pac._cfg.saves == 1);
-        assert(std::count(lues.begin(), lues.end(), 0x7aa8) == 2 && pac._connect._readKind == Kind::None);
-        const size_t avant = lues.size();
-        avancer(450000 + 20000, 1200000);
-        for (size_t i = avant; i < lues.size(); ++i)
-            assert(lues[i] != 0x7b70 && lues[i] != 0x7aa8 && lues[i] != 0x7b8c && lues[i] != 0x7ba8);
+            tick(pac, t);
+            assert(pac._cfg.heatPump());
+        }
+        assert(refus >= 6 && pac._cfg.saves == 0);
     }
     {
         FrisquetManager pac;
         pac._cfg.boiler = 0x84;
         pac._cfg.pacPoll = 60;
+        pac._connect._boilerFirmware.known = true;
+        pac._connect._boilerFirmware.major = 36;
         pac._connect._initialReadPending = false;
         // Échéance à 60 s, dans la fenêtre de silence (x9:30 à x2:30) : rien pendant trois minutes.
         for (uint32_t t = 60000; t < 239000; t += 1000) {

@@ -129,6 +129,10 @@ L’indication « Radio : rien depuis 15 min » apparaît après 15 minutes sans
 valide ; elle concerne la réception globale, pas l’âge individuel de chaque
 mesure. L’écran n’ajoute aucune requête radio.
 
+La page de production affiche la température ECS et les puissances sur une
+chaudière gaz. Sur une PAC, elle affiche la température du tampon et du ballon
+ECS, l’état du compresseur et l’indication d’anomalie.
+
 - **PRG, écran éteint** : réveiller la dernière page, sans changer de page.
 - **PRG, appui court** : page suivante (après le délai de double appui).
 - **PRG, double appui** : retour à la première page.
@@ -523,7 +527,7 @@ avant de les utiliser.
 | **Sonde virtuelle** ou **Capteur DS18B20** | **Associer la sonde** | Émet la température extérieure à la place d'une sonde Frisquet |
 | **Sonde Frisquet existante** | Aucune | Laisse la sonde existante fonctionner ; pas d'émulation ni d'écoute directe de ses trames |
 
-L'identifiant radio chaudière (`0x80` ou `0x84`) est détecté automatiquement et
+L'identifiant radio chaudière (`0x80`, `0x84` ou `0x83` pour le kit VisioLed) est détecté automatiquement et
 mémorisé avec la configuration : aucune constante à modifier ni recompilation
 spécifique n'est nécessaire. L'annonce d'association fournit directement cet
 identifiant. Sur une installation déjà associée, le Connect actif et les
@@ -545,10 +549,12 @@ régulation « température extérieure seule », une zone). La PAC n'a pas de c
 (températures CDC et fumées, puissances instantanées, consommations) ne sont pas
 déclarées et leur découverte est retirée de Home Assistant ; l'état et l'anomalie
 s'appellent « État PAC » et « Anomalie PAC », le mode ECS propose Max, Eco, Eco+ et Stop.
-En Connect actif, l'identifiant `0x84` est confirmé par la mémoire : une PAC répond toujours à la
-lecture de `0x7B70`. Si l'appareil la refuse (`83 02`) trois fois de suite, ce n'est pas une PAC :
-le module repasse au profil chaudière, le garde après un redémarrage et l'oublie si l'identifiant
-change. En Connect passif, `0x84` est traité comme une PAC (la box d'une PAC lit `0x7B70`).
+Le profil dépend directement de l'identifiant radio : **`0x80` = chaudière gaz,
+`0x84` = pompe à chaleur**, en Connect actif, passif ou avec un satellite seul.
+Un refus de lecture mémoire est signalé, sans faire basculer une PAC en chaudière
+ni déclencher de lectures de consommation gaz.
+Les valeurs PAC connues sont republiées à la lecture suivant une reconnexion MQTT,
+même si la coupure complète est survenue entre deux lectures.
 
 Les valeurs propres à la PAC sont publiées sous `<base>/pac/…`. **Sûr** : vu identique sur
 l'écran de la PAC, changé exactement par un essai sur la PAC ou une écriture radio, ou fait
@@ -563,8 +569,11 @@ bilans), sans preuve directe. Détail mot par mot : [`PAC-TEAMAO4.md`](PAC-TEAMA
 | `pacTemperatureTampon` (« T tampon » du menu Info) | `0x7B78` | sûr |
 | `pacPenteZ1`, `pacDepartMiniZ1`, `pacDepartMaxiZ1` | `0x7BA9`–`0x7BAA` (copie de `0x7943`–`0x7944`) | sûr |
 | `pacHeureAutocontrole`, `pacAntiCourtsCycles` | `0x7BAD`, `0x7BB5` octets hauts | sûr |
+| `pacCommandeDebit` (« Cde débit cond. actuel » du menu Info, %) | `0x7B8B` bits 6-15 | sûr |
+| `pacTempsRechauffageEcs` (« Temps réchauffage ECS » du menu Info, min) | `0x7BB3` bits 3-12 | sûr |
 | `pacEcsEnCours` (production ECS en cours) | `0x7B71` bit `0x04`, ou `0x7B7B` au-dessus du départ maxi | probable |
-| `pacConsigneTampon` (loi d'eau), `pacConsigneDepart` | `0x7B77`, `0x7B7B` | probable |
+| `pacConsigneTampon` (« Consigne T tampon » du menu Info) | `0x7B77` | sûr |
+| `pacConsigneDepart` | `0x7B7B` | probable |
 | `pacTemperatureRetour`, `pacPuissanceThermique` (débit × écart tampon-retour) | `0x7B7D` | probable |
 | `pacFrequenceCompresseur` (Hz), `pacCourant` (A) | `0x7B82` octet bas, `0x7B8A` | probable |
 | énergies du jour : chaleur et électricité, chauffage et ECS (kWh entiers, remis à 0 à minuit) | `0x7B8E`–`0x7B91` | probable |
@@ -579,6 +588,15 @@ box (`0x7B70` toutes les 3 min, `0x7B8C`, `0x7BA8`, `0x7BC4`) ; en Connect actif
 `0x7B70` et `0x7AA8` à l'intervalle réglé dans les paramètres (150 s par défaut, de 60 à
 600 s, hors des créneaux des satellites), `0x7B8C` et `0x7BA8` toutes les 10 min ; sans
 Connect, elles ne sont pas déclarées.
+
+En Connect actif, les blocs à partir de `0x7B70` sont interrogés uniquement si la
+PAC annonce un firmware `36.xx`. Pour les autres versions et tant que la version
+est inconnue, le module lit les informations communes, la zone 1 et le mode ECS
+via `0xA0FC`. Sur `30.xx`, le mode ECS utilise le format gaz (`00A8` = Stop).
+En Connect actif, les écritures conservent les bits de trame de la première
+lecture du mode ECS. Sur `36.xx`, le codage spécifique à cette famille s'applique.
+La température du tampon utilise le champ CDC du bloc Information (`0x7AC5`)
+sur `30.xx` et le registre `0x7B78` sur `36.xx`.
 
 La PAC refuse (`83 02`) toute lecture qui déborde d'une zone lisible. Ne sont pas lisibles en
 radio sur la TEAMAO 4 : l'historique des anomalies et des pressions, les consommations
@@ -663,6 +681,18 @@ n'est effectué. L'association est réservée à l'émulation actuelle en `0x20`
 le choix **Sonde Frisquet existante** ne doit pas être associé par cette procédure.
 
 #### 🔹 Récupération du NetworkID (sans association)
+
+**Kit VisioLed F3AA41558 (`0x83`) sur Prestige à régulation LED.** Lancez
+**Récupérer** dans le portail, puis démarrez l'association du satellite physique
+avec le kit pendant les 30 secondes d'écoute. Terminez l'association côté
+chaudière. Sur ce kit, le NetworkID change à chaque initialisation radio. Si
+vous annulez, le satellite peut rester sur le nouveau réseau sans réponse de
+la chaudière. Le code affiché par le satellite pendant la synchronisation est
+distinct du NetworkID. L'ESP32 écoute l'annonce du kit et ne s'associe pas.
+[Retour et captures VisioLed](https://github.com/FreedomNX/OpenFrisquetVisio/issues/101)
+
+**Autres installations.**
+
 1. Sur la chaudière, lancez une **association** :
    - soit une association Connect (ou remplacement)
    - soit **Remplacer Satellite Z1**
@@ -769,4 +799,4 @@ Mais bon, si ça marche, vous pouvez toujours m’offrir un café ☕ 😉
 **Année :** 2025  
 **Plateforme :** ESP32 (Heltec V3/V4/V4.3, SX1262 ; LilyGo LoRa32 V2.1, SX1276)\
 **Compatibilité :** Home Assistant, MQTT, Frisquet Chaudière série Eco Radio Visio  
-**Version :** 26.12.06.2104
+**Version :** 26.12.08.1122

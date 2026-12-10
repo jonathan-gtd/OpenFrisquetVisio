@@ -95,6 +95,7 @@ class Connect : public FrisquetDevice {
         float getPression();
         bool handlePassiveReadResponse(uint16_t adresseMemoire, const byte* buff, size_t length);
         void setModeECSFromRaw(uint8_t rawModeECS);
+        bool canSendModeECS();
         uint8_t encodeModeECSForSend();
 
         bool envoyerZone(Zone& zone, uint8_t rang);
@@ -121,7 +122,6 @@ class Connect : public FrisquetDevice {
         RadioSchedule _pacCompletSchedule;
         // Début de la dernière lecture de l'état de la PAC (millis()).
         uint32_t _lastLecturePac = 0;
-        uint8_t _refusPac = 0;  // refus (0x83) de suite de la lecture de 0x7B70
         bool _initialReadPending = true;
         // Pac* : blocs lus par la box Connect sur une pompe à chaleur (0x7B70, 0x7B8C, 0x7BA8), plus 0x7AA8 (zone 1 vue par la PAC : ambiante et
         // consigne reçues, consigne d'eau, demande de chauffe). Décodés par
@@ -140,6 +140,7 @@ class Connect : public FrisquetDevice {
         uint32_t _readDeadline = 0, _readGeneration = 0;
         uint32_t _readZoneChanges[3] = {};
         uint8_t _modeECSFrameBits = 0x01;
+        bool _legacyEcsFrameBitsKnown = false;
         bool _modeEcsCommandPending = false;
         MODE_ECS _requestedModeEcs = MODE_ECS::INCONNU;
         // Dernier envoi réussi du mode ECS (millis()) : la PAC ne l'applique qu'environ 5 minutes plus tard.

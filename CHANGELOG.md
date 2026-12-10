@@ -4,6 +4,13 @@
 
 ### Ajouts
 
+- Sur pompe à chaleur, en diagnostic : la commande du débit condenseur en %
+  (`0x7B8B`) et le temps de réchauffage ECS en minutes (`0x7BB3`), deux valeurs du
+  menu Info de la PAC retrouvées en mémoire. La carte `PAC-TEAMAO4.md` décrit aussi
+  la calibration quotidienne du débit (autocontrôle), la date de la prochaine
+  antilégionelle et le recoupement des compteurs d'électricité du jour.
+- Écran OLED et navigation par PRG sur les Heltec V4 et V4.3, avec les mêmes
+  réglages et pages que sur la V3.
 - Écran Heltec : pages choisies et rangées dans **Paramètres → Système → Écran
   Heltec**, durée d'une page en défilement réglable (3 à 120 s). Chaque page a
   son titre et l'heure en haut, sa valeur en grand et sa position en bas ; les
@@ -25,9 +32,11 @@
   `0x7AA8`, `0x7B8C` et `0x7BA8`. Le mode ECS utilise les codes de la PAC (`B9` Max,
   `99` Eco, `91` Eco+, `81` Stop) et les consommations chaudière ne sont plus lues.
   Si l'identifiant redevient `0x80`, les entités de la PAC sont retirées, même
-  après un redémarrage. En Connect actif, un appareil `0x84` qui refuse trois fois
-  de suite la lecture de `0x7B70` n'est pas traité comme une PAC (profil
-  chaudière, conservé jusqu'à un changement d'identifiant).
+  après un redémarrage. Le profil dépend uniquement de l'identifiant radio :
+  `0x80` désigne une chaudière gaz, `0x84` une PAC. Les erreurs de lecture ne
+  changent pas ce profil et ne déclenchent pas de lectures gaz sur une PAC.
+  Les valeurs PAC connues sont republiées après une reconnexion MQTT même si
+  aucune lecture n'a eu lieu durant la coupure.
 - Sur pompe à chaleur, les entités propres au gaz (température CDC et fumées,
   puissances instantanées, consommations de la veille et de l'année) ne sont plus
   déclarées et Home Assistant les supprime, y compris quand l'identifiant `0x84`
@@ -52,7 +61,7 @@
   communes à toutes les zones : le départ et la consigne de départ de chaque zone
   viennent du bloc d'informations, comme sur chaudière. La température de départ
   de la PAC vient de `0x7B78`.
-- Sur PAC, la température extérieure vient de la PAC (`0x7BA7`), aussi en Connect
+- Sur PAC, la température extérieure vient du bloc Information (`0x7AC3`), aussi en Connect
   passif.
 - Sur PAC, température de retour du condenseur (`0x7B7D`) et puissance thermique
   calculée (débit × écart départ-retour). Le tableau de bord n'affiche plus de COP
@@ -75,8 +84,29 @@
 - Écran OLED des Heltec V4 et V4.3 : même affichage et mêmes réglages que sur V3
   (le firmware alimente et pilote l'écran lui-même).
 
+- Kit VisioLed (F3AA41558, `0x83`) : récupération passive du NetworkID et
+  observation du satellite physique. Si la réponse du kit manque, la requête
+  longue fournit l’ambiance, la consigne et le mode du satellite
+  ([#101](https://github.com/FreedomNX/OpenFrisquetVisio/issues/101)).
+- L’écriture courte d’un seul mot par un satellite physique fournit
+  l’ambiance sur les équipements `0x80`, `0x83` et `0x84`.
+
 ### Corrections
 
+- Sur PAC, le Connect actif vérifie la version avant de lire les blocs
+  `0x7B70`, `0x7B8C` et `0x7BA8`, validés sur les firmwares `36.xx`.
+  Sur `30.xx`, le mode ECS reprend le format gaz à `0xA0FC` (`00A8` = Stop),
+  avec conservation des bits de trame à l'écriture.
+- Sur PAC `30.xx`, le capteur « Température tampon » utilise le champ CDC
+  (`0x7AC5`) du bloc Information.
+- Sur PAC `30.xx`, Home Assistant retire les entités des blocs mémoire étendus.
+  Le tableau de bord masque aussi ces mesures. Les entités communes, la
+  température du tampon et la demande de chauffe Z1 restent disponibles.
+- La température ECS est indisponible lorsque le ballon renvoie `0x270F`
+  (999,9 °C), comme pour `0x04F6` (127 °C).
+- Lorsque la chaudière renvoie zéro pour les fumées, Home Assistant et le portail
+  indiquent que la température des fumées n’est pas renseignée
+  ([#94](https://github.com/FreedomNX/OpenFrisquetVisio/issues/94)).
 - Pompe à chaleur : « Production ECS » ne s'affiche plus pendant le chauffage. Elle
   vient maintenant de la sortie eau chaude de la PAC (`0x7B71`, bit `0x04`) ou de
   la consigne de départ au-dessus du départ maxi ; le bit 3 de `0x7B70`, levé
