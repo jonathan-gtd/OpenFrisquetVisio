@@ -1,7 +1,7 @@
 # Carte mémoire d'une pompe à chaleur Frisquet (TEAMAO 4 SWELL)
 
 Relevé sur une **TEAMAO 4 SWELL 8 kW** (régulation Eco Radio System Visio, firmware PAC
-**36.05.0111**, identifiant radio **0x84**), du 30/11 au 10/12/2026, par écoute de la box Connect,
+**36.05.0111**, identifiant radio **0x84**), du 30/11 au 10/12/2026 (complété par les relevés du 10 au 19/12), par écoute de la box Connect,
 lectures au nom du satellite, lectures du module en Connect actif toutes les 60 s (depuis le 03/12),
 essais (consigne, ambiante, mode, mode ECS, réglages des menus Mise en service et SAV) et recoupements
 avec l'écran de la PAC, le cloud Frisquet, un compteur électrique sur l'alimentation de la PAC et une
@@ -35,7 +35,8 @@ sonde posée sur le départ chauffage. 523 mots lus, 139 ont bougé au moins une
 haut, `7B83` octet bas, `7B8B` bits 0-5, `7BAD` octet bas, `7BAE`, `7BBB`. Relevés à 60 s du Connect
 actif depuis le 03/12 au soir.
 **Pas encore localisés** : influence d'ambiance (absente en « extérieure seule »),
-dégivrage en cours, appoint en cours, calibration en cours (aucun bit propre dans les blocs relus : seule la
+dégivrage en cours, appoint en cours (toujours jamais vus au 19/12 : extérieure 3,2 °C au plus bas, batterie
+extérieure à −1 °C au plus bas compresseur en marche), calibration en cours (aucun bit propre dans les blocs relus : seule la
 commande à 100 % la signale), propreté du filtre, température de consigne ECS.
 
 ## 0x7531 – 0x7544 : identité
@@ -127,7 +128,7 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7B7F` | deux températures en °C entiers, proches l'une de l'autre : **refoulement du compresseur** (63-68 au démarrage, 86-91 en chauffage vers 47 °C d'eau, 99 / 102 en ECS), perdent ~35 K dans l'heure qui suit l'arrêt | h / b | `262A` = 38 / 42 | 🟢 probable | |
 | `7B80` | deux **températures de l'unité extérieure** en °C (octets signés) : à l'arrêt elles suivent l'air extérieur (octet haut : r = 0,90, +0,8 K en moyenne sur 461 relevés du 03-04/12), en marche elles sont ~4 K plus froides (batterie de l'évaporateur qui prend la chaleur de l'air : 1 °C par 4-5 °C dehors). Octet haut : batterie extérieure probable ; octet bas : seconde sonde (aspiration ?). Le menu Info ne les affiche pas | h / b signés | `0101` | 🟢 probable | |
 | `7B81` | octet haut, non signé : 0 au repos, monte après un démarrage (jusqu'à 255 en ECS) puis redescend, 0 à 4 en marche stable ; pas des degrés-minutes ; octet bas, signé : **troisième température de l'unité extérieure** (aspiration ?) : égale à `7B80` à l'arrêt (r = 0,92 avec son octet bas), 1 à 4 °C en marche, remonte jusqu'à 24 °C dans les 10 min qui suivent une chauffe du ballon | h / b | `0005` | 🟢 probable (bas) · ⬜ non décodé (haut) | |
-| `7B82` | octet bas **fréquence du compresseur** (Hz) ; octet haut 0 à l'arrêt, 70 en marche par 2-5 °C dehors, 40 par 8-9 °C (vitesse du ventilateur × 10 tr/min ?) | h / b | `291E` = 41 / 30 Hz | 🟢 probable | `pacFrequenceCompresseur` |
+| `7B82` | octet bas **fréquence du compresseur** (Hz) : 52 Hz au plus en chauffage (10-19/12), jusqu'à 72 Hz en chauffe d'un ballon froid (16/12) ; octet haut 0 à l'arrêt, 70 en marche par 2-5 °C dehors, 40 par 8-9 °C, mais aussi 70 en ECS à 72 Hz par 7 °C (10-19/12, compresseur en marche : r = 0,52 avec la fréquence, −0,54 avec l'extérieure ; suit la charge autant que l'extérieure : vitesse du ventilateur × 10 tr/min ?) | h / b | `291E` = 41 / 30 Hz | 🟢 probable | `pacFrequenceCompresseur` |
 | `7B83` | octet haut = **basse pression** du circuit frigorifique, bar relatifs × 10 (à l'arrêt = pression de saturation du R32 à l'extérieure, 0,97 × Psat + 0,33, écart moyen 0,09 bar sur 147 relevés ; 4,5 bar en ECS = évaporation vers −10 °C) ; octet bas 144 fixe à l'arrêt, 42-44 au démarrage, 62-124 à 52 Hz, 206-246 à 20-34 Hz (position du détendeur ?) | h / b | `6120` | 🟢 probable (haut) · ⬜ non décodé (bas) | |
 | `7B84`–`7B89` | ? | | `0000` | ⬜ non décodé | |
 | `7B8A` | **courant absorbé** (A, entier) | entier | `0014` = 20 | 🟢 probable | `pacCourant` |
@@ -140,7 +141,7 @@ Lue par le Connect actif (bloc Information `0x7ABA`) ; la box d'une PAC ne lit q
 | `7B8C`–`7B8D` | horloge de la PAC | horloge | | ✅ sûr | |
 | `7B8E` | **chaleur produite chauffage du jour** (kWh, remis à 0 à minuit et au redémarrage de la PAC : 05/12 à 16:20, comme tous les compteurs du jour) ; recoupé par le bilan débit × écart départ-retour | entier | `0005` | 🟢 probable | `pacChaleurChauffageJour` |
 | `7B8F` | **chaleur produite ECS du jour** | entier | `0003` | 🟢 probable | `pacChaleurEcsJour` |
-| `7B90` | **électricité chauffage du jour** (kWh, tronqué) ; avec `7B91`, égale à 1 kWh près au compteur électrique de l'alimentation de la PAC sur la journée (06/12 : 11 contre 10,98 ; 07/12 : 4 contre 4,03 ; 08/12 : 0 contre 0,04 ; 09/12 : 4 contre 4,77 ; 10/12 : 12 contre 11,94) et 0,8 à 1,2 kWh mesurés par unité le 10/12 : le rendement du jour s'en déduit | entier | `0001` | 🟢 probable | `pacElectriciteChauffageJour` |
+| `7B90` | **électricité chauffage du jour** (kWh, tronqué) ; avec `7B91`, égale à 1 kWh près au compteur électrique de l'alimentation de la PAC sur la journée (06/12 : 11 contre 10,98 ; 07/12 : 4 contre 4,03 ; 08/12 : 0 contre 0,04 ; 09/12 : 4 contre 4,77 ; 10/12 : 12 contre 11,94 ; du 10 au 19/12, la prise dépasse chaque jour `7B90` + `7B91` de 0,07 à 1,84 kWh, jamais moins de 0 ni 2 ou plus : deux compteurs tronqués) et 0,8 à 1,2 kWh mesurés par unité le 10/12 : le rendement du jour s'en déduit | entier | `0001` | 🟢 probable | `pacElectriciteChauffageJour` |
 | `7B91` | **électricité ECS du jour** | entier | `0003` | 🟢 probable | `pacElectriciteEcsJour` |
 | `7B92`–`7B95` | compteurs du jour inutilisés (refroidissement, appoint ?) | | `0000` | 🟢 probable | |
 | `7B96` | compteur du jour qui ne monte qu'en chauffage : une partie de l'électricité de `7B90`, sans doute le compresseur sans les auxiliaires : chaque unité vaut 0,83 kWh au compteur électrique + 0,46 kW par heure de compresseur (10 intervalles du 06 au 10/12, écart résiduel 0,13 kWh), quand chaque unité de `7B90` vaut 0,97 kWh quelle que soit la durée de marche (20 intervalles) ; 7 le 04/12, 8 le 10/12 pour 12 de `7B90` ; aucun dégivrage vu | entier | `0003` | 🟢 probable | |
@@ -228,7 +229,7 @@ seules zones lisibles de la PAC : `7531`–`7544`, `7919`–`7965`, `7AA8`–`7B
 
 Non trouvés dans la mémoire lisible : historique des anomalies et des pressions, consommations mensuelles, réglages ECS Boost, période de l'antilégionelle (sa
 prochaine date est en `793A`), eco circulateur et dégivrage préférentiel. Dégivrage et appoint électrique en cours : pas encore observés (pas de
-nuit assez froide, batterie extérieure restée au-dessus de 0 °C).
+nuit assez froide, batterie extérieure restée au-dessus de 0 °C ; toujours rien au 19/12, batterie à −1 °C au plus bas).
 
 ## Réglages SAV (menu Réglages, essais du 03/12)
 
@@ -267,3 +268,12 @@ l'ECS Boost de 22:00 lance la chauffe du ballon de 22:05. Valeurs usine : jamais
   l'intervalle réglé dans les paramètres (150 s par défaut).
 - **Écriture au nom du satellite** : `0xA0FC` (mode ECS) accepté et appliqué en `0x7B73` environ 5 minutes
   plus tard ; `0x7943` (réglages du circuit 1) refusé (réponse `0x97`, code `02`).
+- **Chauffe d'un ballon froid** (16/12 22:08, ballon à 34 °C après un jour sans chauffe) : compresseur à 70-72 Hz,
+  `7B8A` jusqu'à 21 A, 4,5 kW à la prise, chaleur ≈ 9,2 kW (996 L/h, 58,9 → 51,0 °C) : rendement ≈ 2, compresseur seul,
+  sans appoint. Une détection d'appoint par la puissance (au-delà des 2,55 kW du compresseur en chauffage) doit donc
+  écarter la production ECS. Les 10 premières minutes, sorties `0004` sans le circulateur (`0x40`) et débit 576 L/h,
+  puis `0044` et ~1 000 L/h. `7B8B` bits 0-5 montent de 15 à 18 pendant la chauffe (aussi le 18/12) ; ils varient aussi
+  à l'arrêt (13 à 19), sans corrélation nette (|r| ≤ 0,5 avec les sondes, la pression, le débit, l'extérieure).
+- **Début de chauffe ECS** (18/12 22:08, ballon à 50 °C) : le retour (`7B7D`, 46,0) reste 1,9 K au-dessus de T tampon
+  (`7B78`, 44,1) pendant ~5 min, l'eau revenant du serpentin du ballon : un écart départ-retour négatif seul n'est
+  pas un dégivrage, il faut écarter la sortie eau chaude (`7B71` bit `0x04`).
